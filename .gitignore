@@ -1,0 +1,74 @@
+# Repository .gitignore for AirQualityData project
+
+# Python artifacts
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+*.egg-info/
+*.egg
+dist/
+build/
+.eggs/
+.python-version
+
+# Virtual environments
+venv/
+env/
+.venv/
+ENV/
+
+# Packaging
+pip-wheel-metadata/
+
+# Test and cache
+.pytest_cache/
+.coverage
+.coverage.*
+
+# Jupyter
+.ipynb_checkpoints/
+
+# IDEs and editors
+.vscode/
+.idea/
+*.sublime-project
+*.sublime-workspace
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# Logs and databases
+*.log
+*.sqlite
+*.db
+
+# Docker and compose overrides
+docker-compose.override.yml
+*.env
+.env
+
+# Project-specific generated data and exports
+data_files/
+exports/
+output_data.csv
+output_data.parquet
+
+# All parquet/csv/raw data files
+*.parquet
+*.csv
+
+# Config runtime data (Cassandra, Kafka, HDFS directories under config)
+config/cassandra/data/
+config/cassandra/commitlog/
+config/cassandra/hints/
+config/cassandra/saved_caches/
+config/kafka/
+config/hdfs/
+
+# Other generated artifacts
+*.pyc
+
+# End of file
+

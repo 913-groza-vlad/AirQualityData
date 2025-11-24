@@ -1,0 +1,24 @@
+# Ignores for runtime and generated configuration files in config/
+# Cassandra
+config/cassandra/data/
+config/cassandra/commitlog/
+config/cassandra/hints/
+config/cassandra/saved_caches/
+
+# Kafka
+config/kafka/
+
+# HDFS
+config/hdfs/data/
+config/hdfs/name/
+
+# Docker and compose overrides
+config/docker-compose.override.yml
+config/*.env
+
+# Logs, locks and temporary files
+config/**/in_use.lock
+config/**/*.log
+
+# Keep git metadata out
+config/.DS_Store
