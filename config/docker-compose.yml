@@ -1,0 +1,104 @@
+version: '3.9'
+
+services:
+  # ---------------- HDFS ----------------
+  namenode:
+    image: bde2020/hadoop-namenode:2.0.0-hadoop3.2.1-java8
+    container_name: namenode
+    environment:
+      - CLUSTER_NAME=hadoop-local
+      - CORE_CONF_fs_defaultFS=hdfs://namenode:9000
+    ports:
+      - '9870:9870' # NameNode UI
+      - '9000:9000' # HDFS RPC (fs.defaultFS)
+    volumes:
+      - ./hdfs/name:/hadoop/dfs/name
+    networks:
+      - data-pipeline
+
+  datanode:
+    image: bde2020/hadoop-datanode:2.0.0-hadoop3.2.1-java8
+    container_name: datanode
+    environment:
+      - CORE_CONF_fs_defaultFS=hdfs://namenode:9000
+      - SERVICE_PRECONDITION=namenode:9870
+    depends_on: [namenode]
+    ports:
+      - '9864:9864' # DataNode UI
+    volumes:
+      - ./hdfs/data:/hadoop/dfs/data
+    networks:
+      - data-pipeline
+
+  # ---------------- ZooKeeper + Kafka (Confluent) ----------------
+  zookeeper:
+    image: confluentinc/cp-zookeeper:7.6.1
+    container_name: zookeeper
+    environment:
+      ZOOKEEPER_CLIENT_PORT: 2181
+      ZOOKEEPER_TICK_TIME: 2000
+    ports:
+      - '2181:2181'
+    networks:
+      - data-pipeline
+
+  kafka:
+    image: confluentinc/cp-kafka:7.6.1
+    container_name: kafka
+    depends_on:
+      - zookeeper
+    ports:
+      - '9092:9092'
+      - '9093:9093'
+    environment:
+      KAFKA_BROKER_ID: 1
+      KAFKA_ZOOKEEPER_CONNECT: 'zookeeper:2181'
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: PLAINTEXT:PLAINTEXT,PLAINTEXT_HOST:PLAINTEXT
+      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://kafka:9092,PLAINTEXT_HOST://localhost:9093
+      KAFKA_INTER_BROKER_LISTENER_NAME: PLAINTEXT
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: 1
+      KAFKA_GROUP_INITIAL_REBALANCE_DELAY_MS: 0
+    volumes:
+      - ./kafka:/var/lib/kafka/data
+    networks:
+      - data-pipeline
+
+  # ---------------- Cassandra ----------------
+  cassandra:
+    image: cassandra:4.1
+    container_name: cassandra
+    ports:
+      - '9042:9042' # CQL
+    environment:
+      CASSANDRA_CLUSTER_NAME: 'airquality-local'
+      CASSANDRA_NUM_TOKENS: 16
+      CASSANDRA_SEEDS: 'cassandra'
+      CASSANDRA_DC: 'dc1'
+      CASSANDRA_RACK: 'rack1'
+      CASSANDRA_ENDPOINT_SNITCH: GossipingPropertyFileSnitch
+      MAX_HEAP_SIZE: '1G'
+      HEAP_NEWSIZE: '256M'
+    volumes:
+      - ./cassandra:/var/lib/cassandra
+    networks:
+      - data-pipeline
+
+  # ---------------- Spark (using official Apache Spark image) ----------------
+  spark:
+    image: apache/spark:4.1.0-preview3-scala2.13-java17-python3-ubuntu
+    container_name: spark
+    depends_on: [ namenode, kafka, cassandra ]
+    # Keep the container running; jobs are submitted via docker exec
+    command: [ "bash","-lc","tail -f /dev/null" ]
+    volumes:
+      - ./jobs:/opt/spark/jobs        # mount your job scripts
+    ports:
+      - "4040:4040"
+    networks:
+      - data-pipeline
+
+networks:
+  data-pipeline:
+    driver: bridge
