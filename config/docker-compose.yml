@@ -33,35 +33,45 @@ services:
   # ---------------- ZooKeeper + Kafka (Confluent) ----------------
   zookeeper:
     image: confluentinc/cp-zookeeper:7.6.1
-    container_name: zookeeper
     environment:
       ZOOKEEPER_CLIENT_PORT: 2181
-      ZOOKEEPER_TICK_TIME: 2000
     ports:
-      - '2181:2181'
+      - '22181:2181'
+    healthcheck:
+      test: ['CMD-SHELL', 'zookeeper-shell localhost:2181 ls / >/dev/null 2>&1']
+      interval: 10s
+      timeout: 5s
+      retries: 10
     networks:
       - data-pipeline
 
   kafka:
     image: confluentinc/cp-kafka:7.6.1
-    container_name: kafka
     depends_on:
-      - zookeeper
+      zookeeper:
+        condition: service_healthy
     ports:
       - '9092:9092'
-      - '9093:9093'
     environment:
-      KAFKA_BROKER_ID: 1
-      KAFKA_ZOOKEEPER_CONNECT: 'zookeeper:2181'
+      KAFKA_ZOOKEEPER_CONNECT: zookeeper:2181
+      KAFKA_ZOOKEEPER_SESSION_TIMEOUT_MS: 30000
+      KAFKA_ZOOKEEPER_CONNECTION_TIMEOUT_MS: 30000
+      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://kafka:9092,PLAINTEXT_HOST://localhost:29092
       KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: PLAINTEXT:PLAINTEXT,PLAINTEXT_HOST:PLAINTEXT
-      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://kafka:9092,PLAINTEXT_HOST://localhost:9093
+      KAFKA_LISTENERS: PLAINTEXT://0.0.0.0:9092,PLAINTEXT_HOST://0.0.0.0:29092
       KAFKA_INTER_BROKER_LISTENER_NAME: PLAINTEXT
-      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
-      KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: 1
-      KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: 1
       KAFKA_GROUP_INITIAL_REBALANCE_DELAY_MS: 0
+      KAFKA_LOG4J_LOGGERS: 'kafka.controller=INFO,kafka.request.logger=WARN'
+      KAFKA_LOG4J_ROOT_LOGLEVEL: WARN
     volumes:
       - ./kafka:/var/lib/kafka/data
+    hostname: kafka
+    restart: unless-stopped
+    healthcheck:
+      test: ['CMD-SHELL', 'nc -z localhost 9092 || exit 1']
+      interval: 10s
+      timeout: 5s
+      retries: 5
     networks:
       - data-pipeline
 
@@ -87,15 +97,15 @@ services:
 
   # ---------------- Spark (using official Apache Spark image) ----------------
   spark:
-    image: apache/spark:4.1.0-preview3-scala2.13-java17-python3-ubuntu
+    image: apache/spark:3.5.1-scala2.12-java17-python3-ubuntu
     container_name: spark
-    depends_on: [ namenode, kafka, cassandra ]
+    depends_on: [namenode, kafka, cassandra]
     # Keep the container running; jobs are submitted via docker exec
-    command: [ "bash","-lc","tail -f /dev/null" ]
+    command: ['bash', '-lc', 'tail -f /dev/null']
     volumes:
-      - ./jobs:/opt/spark/jobs        # mount your job scripts
+      - ./jobs:/opt/spark/jobs # mount your job scripts
     ports:
-      - "4040:4040"
+      - '4040:4040'
     networks:
       - data-pipeline
 
