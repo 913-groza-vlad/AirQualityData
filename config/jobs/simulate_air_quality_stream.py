@@ -50,6 +50,8 @@ def load_stats():
         if not sps:
             sps = [f"SP-{pid}-DEFAULT"]
 
+        samplingpoints = [sps[0]]
+
         unit = df["Unit"].mode().iloc[0]
 
         stats[pid] = {
@@ -57,7 +59,7 @@ def load_stats():
             "min": v_min,
             "max": v_max,
             "unit": unit,
-            "samplingpoints": sps,
+            "samplingpoints": samplingpoints,
         }
 
     return stats
@@ -115,19 +117,20 @@ class AQSimulator:
 
         events = []
         for pid, s in self.stats.items():
-            for sp in s["samplingpoints"]:
-                value = self._next_value(sp, pid)
-                ev = {
-                    "Samplingpoint": sp,
-                    "Pollutant": pid,
-                    "Start_time": start_t.strftime("%Y-%m-%d %H:%M:%S"),
-                    "End_time": end_t.strftime("%Y-%m-%d %H:%M:%S"),
-                    "Value": round(value, 3),
-                    "Unit": s["unit"],
-                    "ResultTime": now.strftime("%Y-%m-%d %H:%M:%S"),
-                    "Pollutant_name": s["name"],
-                }
-                events.append(ev)
+            sp = s["samplingpoints"][0]
+            value = self._next_value(sp, pid)
+
+            ev = {
+                "Samplingpoint": sp,
+                "Pollutant": pid,
+                "Start_time": start_t.strftime("%Y-%m-%d %H:%M:%S"),
+                "End_time": end_t.strftime("%Y-%m-%d %H:%M:%S"),
+                "Value": round(value, 3),
+                "Unit": s["unit"],
+                "ResultTime": now.strftime("%Y-%m-%d %H:%M:%S"),
+                "Pollutant_name": s["name"],
+            }
+            events.append(ev)
 
         # move to next hour
         self.current_start = end_t
