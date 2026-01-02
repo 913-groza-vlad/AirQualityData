@@ -11,6 +11,8 @@ from confluent_kafka import Producer
 
 DATA_DIR = Path("/opt/spark/jobs/data")
 
+TIMEZONE_OFFSET_HOURS = 2
+
 POLLUTANTS = {
     6001: ("PM 2.5", DATA_DIR / "pm2-5_data.parquet"),
     5:    ("PM10",   DATA_DIR / "pm10_data.parquet"),
@@ -22,7 +24,7 @@ POLLUTANTS = {
 KAFKA_BOOTSTRAP = "kafka:9092"
 KAFKA_TOPIC     = "aq.airquality.raw"
 
-EMIT_INTERVAL_SEC = 60.0
+EMIT_INTERVAL_SEC = 30.0
 
 STATE_FILE = Path("/opt/spark/jobs/sim_state.json")
 START_DATE_UTC = datetime(2025, 1, 1, 0, 0, 0)
@@ -113,7 +115,7 @@ class AQSimulator:
         """
         start_t = self.current_start
         end_t = start_t + timedelta(hours=1)
-        now = datetime.utcnow()
+        now = datetime.utcnow() + timedelta(hours=TIMEZONE_OFFSET_HOURS)
 
         events = []
         for pid, s in self.stats.items():

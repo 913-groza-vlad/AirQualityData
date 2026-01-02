@@ -109,6 +109,22 @@ services:
     networks:
       - data-pipeline
 
+  backend:
+    build:
+      context: ../backend
+    container_name: aq-backend
+    depends_on:
+      - cassandra
+    environment:
+      - CASSANDRA_HOST=cassandra
+      - CASSANDRA_PORT=9042
+      - CASSANDRA_KEYSPACE=airquality
+      - POLL_INTERVAL_SECONDS=3.0
+    ports:
+      - "8000:8000"
+    networks:
+      - data-pipeline
+
 networks:
   data-pipeline:
     driver: bridge

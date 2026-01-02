@@ -111,3 +111,78 @@ Or via the Hadoop Web UI at http://localhost:9870/ → Browse the file system �
 
 - Reset HDFS data (development only):
   - Stop containers and remove the local `hdfs/` directory, then start the stack again.
+
+## Cassandra setup (create keyspace + tables)
+
+- Copy the schema file into the Cassandra container
+
+From your host (project root):
+
+```bash
+docker cp /mnt/data/schema.cql cassandra:/tmp/schema.cql
+```
+
+If your Cassandra container name is not cassandra, run `docker ps` and use the correct container name.
+
+- Execute the schema inside Cassandra
+```bash
+docker exec -it cassandra cqlsh -f /tmp/schema.cql
+```
+
+- Verify tables exist
+```bash
+docker exec -it cassandra cqlsh
+```
+
+Then run:
+```sql
+DESCRIBE KEYSPACES;
+USE airquality;
+DESCRIBE TABLES;
+SELECT * FROM sensor_latest LIMIT 5;
+```
+
+## Kafka setup (create the topic)
+
+- Enter the Kafka container
+```bash
+docker compose exec kafka bash
+```
+
+- Create the topic used by your pipeline:
+```bash
+kafka-topics --create --topic aq.airquality.raw --partitions 3 --replication-factor 1 --if-not-exists --bootstrap-server localhost:9092
+```
+
+## Start the Spark streaming job (Kafka → Cassandra)
+
+- Open a terminal and enter the Spark container as root:
+```bash
+docker exec -u 0 -it spark bash
+```
+
+- Add spark-submit to PATH (if not already present)
+```bash
+export SPARK_HOME=/opt/spark
+export PATH=$SPARK_HOME/bin:$PATH
+```
+
+- Confirm spark-submit exists:
+```bash
+which spark-submit
+spark-submit --version
+```
+
+- Start the streaming job:
+```bash
+spark-submit --packages org.apache.spark:spark-sql-kafka-0-10_2.12:3.5.1,com.datastax.spark:spark-cassandra-connector_2.12:3.5.1 /opt/spark/jobs/stream_kafka_to_db.py
+```
+
+## Run the simulator
+
+```bash
+python3 /opt/spark/jobs/simulate_air_quality_stream.py
+```
+
+
+
