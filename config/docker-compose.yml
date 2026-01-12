@@ -104,6 +104,7 @@ services:
     command: ['bash', '-lc', 'tail -f /dev/null']
     volumes:
       - ./jobs:/opt/spark/jobs # mount your job scripts
+      - ./models:/opt/models # mount models directory
     ports:
       - '4040:4040'
     networks:
@@ -120,8 +121,11 @@ services:
       - CASSANDRA_PORT=9042
       - CASSANDRA_KEYSPACE=airquality
       - POLL_INTERVAL_SECONDS=3.0
+      - MODELS_DIR=/app/models
     ports:
       - "8000:8000"
+    volumes:
+      - ./models:/app/models:ro
     networks:
       - data-pipeline
 
