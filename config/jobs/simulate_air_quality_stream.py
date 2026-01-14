@@ -24,7 +24,7 @@ POLLUTANTS = {
 KAFKA_BOOTSTRAP = "kafka:9092"
 KAFKA_TOPIC     = "aq.airquality.raw"
 
-EMIT_INTERVAL_SEC = 30.0
+EMIT_INTERVAL_SEC = 10.0
 
 STATE_FILE = Path("/opt/spark/jobs/sim_state.json")
 START_DATE_UTC = datetime(2025, 1, 1, 0, 0, 0)

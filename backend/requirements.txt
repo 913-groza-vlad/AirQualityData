@@ -1,3 +1,19 @@
+# --- Web API ---
 fastapi
 uvicorn[standard]
+
+requests
+openpyxl
+
+# --- Cassandra ---
 cassandra-driver
+
+# --- ML / Data ---
+scikit-learn
+pandas
+numpy
+joblib
+pyspark
+pyarrow
+
+python-dotenv
